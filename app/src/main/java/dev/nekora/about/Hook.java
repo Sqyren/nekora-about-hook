@@ -2,7 +2,6 @@ package dev.nekora.about;
 
 import android.content.res.Configuration;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
@@ -19,7 +18,8 @@ public class Hook implements IXposedHookLoadPackage {
     private static final String PKG = "com.android.settings";
     private static final String NAME = "Nekora OS";
     private static final String OSVC = "com.transsion.aboutphone.OsVersionController";
-    private static final String DIP = "com.transsion.aboutphone.DeviceInfoPreference";
+    private static final String DIP = "com.transsion.aboutphone.TranDeviceInfoPreference";
+    private static final String LOGO_ID = "tran_iv_os_brand";
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
@@ -77,24 +77,19 @@ public class Hook implements IXposedHookLoadPackage {
         }
     }
 
-    private static int replaceImages(View v) {
-        int count = 0;
-        if (v instanceof ImageView) {
-            ImageView iv = (ImageView) v;
-            int mode = iv.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            boolean night = mode == Configuration.UI_MODE_NIGHT_YES;
-            iv.setImageTintList(null);
-            iv.clearColorFilter();
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setImageDrawable(new NekoraLogoDrawable(NAME, night));
-            return 1;
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                count += replaceImages(g.getChildAt(i));
-            }
-        }
-        return count;
+    /** Replaces only the OS brand logo (id tran_iv_os_brand), not the grid icons. */
+    private static int replaceImages(View root) {
+        int id = root.getResources().getIdentifier(LOGO_ID, "id", root.getContext().getPackageName());
+        if (id == 0) return 0;
+        View v = root.findViewById(id);
+        if (!(v instanceof ImageView)) return 0;
+        ImageView iv = (ImageView) v;
+        int mode = iv.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        boolean night = mode == Configuration.UI_MODE_NIGHT_YES;
+        iv.setImageTintList(null);
+        iv.clearColorFilter();
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setImageDrawable(new NekoraLogoDrawable(NAME, night));
+        return 1;
     }
 }
